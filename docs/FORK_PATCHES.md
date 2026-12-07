@@ -62,11 +62,14 @@ unexpected errors (for example a login payload without the expected key) stay a
 login failure. `__make_request` raises the same exception for transport errors on
 data calls, so the coordinators see one type instead of a raw aiohttp error.
 
-**Integration side.** `coordinator._reraise` maps it to `UpdateFailed`, setup maps
-it to `ConfigEntryNotReady`, and the config flow reports `cannot_connect`. The
-settings coordinator also treats a timeout or transport error on the pause-mode
-and Responsive Air calls as `UpdateFailed` instead of letting it escape as an
-"Unexpected error". Covered by `tests/test_connection_errors.py`.
+**Integration side.** `coordinator._reraise` maps it, like a timeout, to
+`UpdateFailedUnreachable` (core 2026.12), so the coordinator logs the outage once
+at info level instead of as an error; an error response from the API stays
+`UpdateFailed`. Setup maps it to `ConfigEntryNotReady`, and the config flow
+reports `cannot_connect`. The settings coordinator also treats a timeout or
+transport error on the pause-mode and Responsive Air calls as
+`UpdateFailedUnreachable` instead of letting it escape as an "Unexpected error".
+Covered by `tests/test_connection_errors.py`.
 
 ## Planned fork work (Phase 2)
 

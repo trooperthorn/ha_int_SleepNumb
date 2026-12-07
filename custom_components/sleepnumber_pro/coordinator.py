@@ -2,7 +2,7 @@
 
 Design goal from the audit: never let one severed subsystem take the whole
 integration down.  Sleep Number is decommissioning device connectivity feature
-by feature, so every fetch degrades independently — a foundation that the cloud
+by feature, so every fetch degrades independently: a foundation that the cloud
 now reports as absent must not blank out the live bed-sensor entities.
 """
 
@@ -16,7 +16,11 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_USERNAME
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed
-from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
+from homeassistant.helpers.update_coordinator import (
+    DataUpdateCoordinator,
+    UpdateFailed,
+    UpdateFailedUnreachable,
+)
 
 from .bluetooth import BleBridgeClient
 from .const import (
@@ -87,9 +91,9 @@ class _BaseCoordinator(DataUpdateCoordinator[None]):
         if isinstance(err, SleepIQLoginException):
             raise ConfigEntryAuthFailed(str(err)) from err
         if isinstance(err, SleepIQTimeoutException):
-            raise UpdateFailed(f"Timed out talking to SleepIQ: {err}") from err
+            raise UpdateFailedUnreachable(f"Timed out talking to SleepIQ: {err}") from err
         if isinstance(err, SleepIQConnectionException):
-            raise UpdateFailed(f"Cannot reach SleepIQ: {err}") from err
+            raise UpdateFailedUnreachable(f"Cannot reach SleepIQ: {err}") from err
         if isinstance(err, SleepIQAPIException):
             if err.code == 401:
                 raise ConfigEntryAuthFailed from err
@@ -135,7 +139,7 @@ class SleepNumberStatusCoordinator(_BaseCoordinator):
         except _FETCH_ERRORS as err:
             self._reraise(err)
 
-        # Foundation is optional and may be severed at any time — best-effort only.
+        # Foundation is optional and may be severed at any time, so best-effort only.
         for bed in self.client.beds.values():
             if not bed.foundation.type:
                 continue
