@@ -112,8 +112,13 @@ local JSON + CSV. Schedule it nightly with `tools/schedule_archive.ps1` (Windows
 
 ## Development
 
+The test harness is `pytest-homeassistant`, which `requirements_test.txt` pins to
+the Home Assistant release the tests run against; installing it installs that
+release. It needs Python 3.14.2 or later on a POSIX system, because Home
+Assistant's runner imports `fcntl`, so on Windows run it under WSL.
+
 ```bash
-pip install homeassistant pytest-homeassistant-custom-component
+pip install -r requirements_test.txt
 pytest -q
 ```
 

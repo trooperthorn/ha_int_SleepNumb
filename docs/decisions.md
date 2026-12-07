@@ -26,6 +26,20 @@ Listing the brand upstream would let the ignore be removed. The license check
 is skipped on feature branches only, because HACS reads license metadata from
 the default branch.
 
+## 2026-12-06: Minimum Home Assistant is 2026.12.0, tests run on pytest-homeassistant
+
+The community `pytest-homeassistant-custom-component` harness stopped at
+0.13.375, which pins core 2026.10.4, so it cannot test any later core. Core now
+publishes its own harness, `pytest-homeassistant`, from
+`packages/pytest-homeassistant` with the same version number as core, and each
+release pins `homeassistant` to that version. The suite now runs on
+`pytest-homeassistant` 2026.12.0, so core 2026.12.0 is the only version the
+tests prove, and the floor follows it under the 2026-09-04 rule below. The
+harness needs Python 3.14.2 or later, and CI fails unless the installed
+`homeassistant` equals the pin. Rejected: keeping the community harness, which
+cannot test current core, and installing both packages, which the harness
+README forbids because they supply the same fixtures.
+
 ## 2026-10-08: Minimum Home Assistant is 2026.10.0, schemas use probatio
 
 Core 2026.10 types `async_show_form(data_schema=...)` as a probatio schema, so

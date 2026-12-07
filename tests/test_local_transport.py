@@ -8,7 +8,7 @@ import aiohttp
 import pytest
 from homeassistant.const import CONF_PASSWORD, CONF_USERNAME
 from homeassistant.core import HomeAssistant
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.sleepnumber_pro.const import (
     CONF_LOCAL_HOST,
