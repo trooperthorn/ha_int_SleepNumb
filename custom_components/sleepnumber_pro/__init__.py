@@ -136,8 +136,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: SleepNumberConfigEntry) 
     # entities can link via_device_id to an already-registered parent.
     device_registry = dr.async_get(hass)
     for bed in client.beds.values():
-        device_registry.async_get_or_create(
-            config_entry_id=entry.entry_id, **bed_device_info(bed)
+        device_registry.async_get_or_create_from_info(
+            config_entry_id=entry.entry_id, device_info=bed_device_info(bed)
         )
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)

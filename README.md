@@ -88,15 +88,27 @@ changes ahead of upstream. The two shipped fixes:
 2. **Graceful `404`.** A `404` (e.g. a disconnected foundation) no longer triggers a
    login-retry loop and no longer fails the whole coordinator update.
 
+<!-- ha-marketplace:exclude-start -->
 ## Installation
 
-**HACS (custom repository):** add `https://github.com/trooperthorn/ha_int_SleepNumb`
-as an Integration repository, install "Sleep Number (SleepIQ) Local-First", restart
-Home Assistant, then **Settings → Devices & Services → Add Integration → Sleep
-Number**. Sign in with your SleepIQ email and password.
+This integration needs Home Assistant 2026.12.0 or later. Install it from the
+Marketplace, which is built into Home Assistant since 2026.11 and replaces HACS:
+
+[![Open your Home Assistant instance and open a repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=trooperthorn&repository=ha_int_SleepNumb&category=integration)
+
+The badge opens this repository in the Marketplace of your own Home Assistant.
+If the Marketplace does not know the repository yet, it offers to add it as a
+custom repository first, which needs a GitHub connection. Then install "Sleep
+Number (SleepIQ) Local-First".
 
 **Manual:** copy `custom_components/sleepnumber_pro/` into your HA `config/custom_components/`
-directory and restart.
+directory.
+<!-- ha-marketplace:exclude-end -->
+
+## Setup
+
+Restart Home Assistant, then go to **Settings → Devices & Services → Add
+Integration → Sleep Number** and sign in with your SleepIQ email and password.
 
 The integration works over the cloud immediately. To go fully local and recover
 base control that Sleep Number has cut, follow [`docs/LOCAL_ROOT.md`](docs/LOCAL_ROOT.md).
@@ -112,8 +124,13 @@ local JSON + CSV. Schedule it nightly with `tools/schedule_archive.ps1` (Windows
 
 ## Development
 
+The test harness is `pytest-homeassistant`, which `requirements_test.txt` pins to
+the Home Assistant release the tests run against; installing it installs that
+release. It needs Python 3.14.2 or later on a POSIX system, because Home
+Assistant's runner imports `fcntl`, so on Windows run it under WSL.
+
 ```bash
-pip install homeassistant pytest-homeassistant-custom-component
+pip install -r requirements_test.txt
 pytest -q
 ```
 

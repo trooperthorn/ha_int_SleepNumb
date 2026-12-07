@@ -29,18 +29,12 @@ if sys.platform == "win32":
     pytest_socket.disable_socket = _disable_socket_loopback_ok
 
 from homeassistant.const import CONF_PASSWORD, CONF_USERNAME  # noqa: E402
-from pytest_homeassistant_custom_component.common import MockConfigEntry  # noqa: E402
+from pytest_homeassistant.common import MockConfigEntry  # noqa: E402
 
 from custom_components.sleepnumber_pro.const import DOMAIN  # noqa: E402
 from custom_components.sleepnumber_pro.sleepiq_local import SleepIQBed  # noqa: E402
 from custom_components.sleepnumber_pro.sleepiq_local.consts import Side  # noqa: E402
 from custom_components.sleepnumber_pro.sleepiq_local.sleeper import SleepData  # noqa: E402
-
-
-@pytest.fixture(autouse=True)
-def auto_enable_custom_integrations(enable_custom_integrations):
-    """Enable loading custom integrations in all tests."""
-    yield
 
 
 @pytest.fixture(autouse=True)

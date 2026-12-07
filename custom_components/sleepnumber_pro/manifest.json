@@ -12,10 +12,18 @@
       "manufacturer_id": 20051
     }
   ],
+  "categories": [
+    "health_wellbeing"
+  ],
   "codeowners": [
     "@trooperthorn"
   ],
   "config_flow": true,
+  "connectivity": [
+    "bluetooth",
+    "cloud",
+    "network"
+  ],
   "dependencies": [],
   "dhcp": [
     {
