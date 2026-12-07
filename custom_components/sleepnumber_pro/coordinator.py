@@ -10,8 +10,10 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import ssl
 from dataclasses import dataclass, field
 
+from aiohttp import ClientSSLError
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_USERNAME
 from homeassistant.core import HomeAssistant
@@ -93,6 +95,10 @@ class _BaseCoordinator(DataUpdateCoordinator[None]):
         if isinstance(err, SleepIQTimeoutException):
             raise UpdateFailedUnreachable(f"Timed out talking to SleepIQ: {err}") from err
         if isinstance(err, SleepIQConnectionException):
+            if isinstance(err.__cause__, (ClientSSLError, ssl.SSLError)):
+                # The host answered and failed TLS or certificate verification.
+                # A trust failure stays an error, not an info-level outage.
+                raise UpdateFailed(f"Cannot reach SleepIQ: {err}") from err
             raise UpdateFailedUnreachable(f"Cannot reach SleepIQ: {err}") from err
         if isinstance(err, SleepIQAPIException):
             if err.code == 401:

@@ -64,11 +64,16 @@ data calls, so the coordinators see one type instead of a raw aiohttp error.
 
 **Integration side.** `coordinator._reraise` maps it, like a timeout, to
 `UpdateFailedUnreachable` (core 2026.12), so the coordinator logs the outage once
-at info level instead of as an error; an error response from the API stays
-`UpdateFailed`. Setup maps it to `ConfigEntryNotReady`, and the config flow
-reports `cannot_connect`. The settings coordinator also treats a timeout or
-transport error on the pause-mode and Responsive Air calls as
-`UpdateFailedUnreachable` instead of letting it escape as an "Unexpected error".
+at info level instead of as an error. Two cases stay `UpdateFailed`, which the
+coordinator logs at error level: an error response from the API, and a TLS
+failure, certificate verification included. `_reraise` recognizes a TLS failure
+by the exception's cause, an aiohttp `ClientSSLError` or an `ssl.SSLError`, which
+the client's `ClientConnectionError` and `OSError` branches both catch. There the
+host answered, and a trust failure must stay visible. Setup maps it to
+`ConfigEntryNotReady`, and the config flow reports `cannot_connect`. The settings
+coordinator applies the same mapping to a timeout or transport error on the
+pause-mode and Responsive Air calls instead of letting it escape as an
+"Unexpected error".
 Covered by `tests/test_connection_errors.py`.
 
 ## Planned fork work (Phase 2)

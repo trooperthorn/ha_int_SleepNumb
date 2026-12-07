@@ -8,10 +8,11 @@ Assistant opened a reauth flow against valid credentials.
 from __future__ import annotations
 
 import logging
+import ssl
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
-from aiohttp import ClientConnectorDNSError
+from aiohttp import ClientConnectorCertificateError, ClientConnectorDNSError
 from homeassistant.config_entries import SOURCE_USER, ConfigEntryState
 from homeassistant.const import CONF_PASSWORD, CONF_USERNAME
 from homeassistant.core import HomeAssistant
@@ -33,6 +34,16 @@ DNS_ERROR = ClientConnectorDNSError(
     OSError("Timeout while contacting DNS servers"),
 )
 
+# A certificate that fails verification: the ssl error itself, which the client's
+# OSError branch catches, and the aiohttp error that wraps it during connect.
+CERT_VERIFY_ERROR = ssl.SSLCertVerificationError(
+    1, "[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed"
+)
+CERT_ERROR = ClientConnectorCertificateError(
+    MagicMock(host="prod-api.sleepiq.sleepnumber.com", port=443, ssl=True),
+    CERT_VERIFY_ERROR,
+)
+
 
 def _response(status: int = 200, payload: dict | None = None) -> MagicMock:
     """Build an aiohttp-style response usable as ``async with``."""
@@ -51,6 +62,18 @@ def _raising(exc: BaseException) -> MagicMock:
     cm.__aenter__ = AsyncMock(side_effect=exc)
     cm.__aexit__ = AsyncMock(return_value=False)
     return cm
+
+
+async def _client_failure(cause: Exception) -> SleepIQConnectionException:
+    """Return what the vendored client raises when a data request fails with ``cause``."""
+    session = MagicMock()
+    session.get = MagicMock(return_value=_raising(cause))
+    api = SleepIQAPI(client_session=session)
+    api.key = "k"
+    with pytest.raises(SleepIQConnectionException) as excinfo:
+        await api.get("bed")
+    assert excinfo.value.__cause__ is cause
+    return excinfo.value
 
 
 # --- library layer ---------------------------------------------------------
@@ -128,6 +151,53 @@ async def test_coordinator_connection_error_is_unreachable(
     # The coordinator logs the first unreachable failure once, at info level.
     failures = [r for r in caplog.records if "Cannot reach SleepIQ" in r.getMessage()]
     assert [r.levelno for r in failures] == [logging.INFO]
+
+
+async def test_coordinator_dns_failure_stays_unreachable(
+    hass: HomeAssistant, patched_client, config_entry
+) -> None:
+    """Only a TLS failure leaves the unreachable path; a DNS failure stays on it."""
+    config_entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(config_entry.entry_id)
+    await hass.async_block_till_done()
+
+    patched_client.fetch_bed_statuses = AsyncMock(side_effect=await _client_failure(DNS_ERROR))
+    with pytest.raises(UpdateFailedUnreachable):
+        await config_entry.runtime_data.status._async_update_data()
+
+
+@pytest.mark.parametrize(
+    "cause",
+    [CERT_ERROR, CERT_VERIFY_ERROR],
+    ids=["aiohttp-certificate-error", "ssl-certificate-error"],
+)
+async def test_coordinator_certificate_failure_stays_update_failed(
+    hass: HomeAssistant,
+    patched_client,
+    config_entry,
+    caplog: pytest.LogCaptureFixture,
+    cause: Exception,
+) -> None:
+    """The host answered and failed certificate verification: an error, not an outage."""
+    config_entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(config_entry.entry_id)
+    await hass.async_block_till_done()
+
+    status = config_entry.runtime_data.status
+    patched_client.fetch_bed_statuses = AsyncMock(side_effect=await _client_failure(cause))
+    with pytest.raises(UpdateFailed) as excinfo:
+        await status._async_update_data()
+    assert not isinstance(excinfo.value, UpdateFailedUnreachable)
+
+    caplog.set_level(logging.INFO)
+    caplog.clear()
+    await status.async_refresh()
+    await hass.async_block_till_done()
+    assert status.last_update_success is False
+    # The coordinator logs it as "Error fetching ... data", at error level.
+    failures = [r for r in caplog.records if "Cannot reach SleepIQ" in r.getMessage()]
+    assert [r.levelno for r in failures] == [logging.ERROR]
+    assert "CERTIFICATE_VERIFY_FAILED" in failures[0].getMessage()
 
 
 async def test_coordinator_api_error_stays_update_failed(
