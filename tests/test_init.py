@@ -2,14 +2,36 @@
 
 from __future__ import annotations
 
+import pytest
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import device_registry as dr
+
+from custom_components.sleepnumber_pro.const import DOMAIN
 
 
 async def _setup(hass: HomeAssistant, config_entry) -> None:
     config_entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(config_entry.entry_id)
     await hass.async_block_till_done()
+
+
+async def test_bed_device_registered_from_device_info(
+    hass: HomeAssistant,
+    patched_client,
+    config_entry,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """The bed hub registers from its DeviceInfo without dict-style use."""
+    await _setup(hass, config_entry)
+
+    device = dr.async_get(hass).async_get_device_by_identifier(
+        (DOMAIN, "bed-1"), config_entry.entry_id
+    )
+    assert device is not None
+    assert device.name == "The Cama"
+    assert device.model == "P6"
+    assert "deprecated as device infos are dataclasses" not in caplog.text
 
 
 async def test_setup_and_unload(hass: HomeAssistant, patched_client, config_entry) -> None:
