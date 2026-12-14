@@ -26,7 +26,7 @@ def ble_entry() -> MockConfigEntry:
         data={
             CONF_USERNAME: "user@example.com",
             CONF_PASSWORD: "secret",
-            CONF_BLE_ADDRESS: "64:DB:A0:0C:1E:58",
+            CONF_BLE_ADDRESS: "AA:BB:CC:00:12:34",
         },
         unique_id="user@example.com",
     )
