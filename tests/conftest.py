@@ -60,7 +60,7 @@ BED_DATA = {
     "name": "The Cama",
     "bedId": "bed-1",
     "accountId": "acct-1",
-    "macAddress": "64DBA00C1E58",
+    "macAddress": "AABBCC001234",
     "model": "P6",
     "generation": "360",
     "sleeperLeftId": "sleeper-L",

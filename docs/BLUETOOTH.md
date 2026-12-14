@@ -18,13 +18,13 @@ This is why the integration treats transports in this order:
 A live advertisement captured through a Home Assistant Bluetooth Proxy:
 
 ```json
-{"address":"64:DB:A0:0C:1E:58","rssi":-80,"connectable":true,
+{"address":"AA:BB:CC:00:12:34","rssi":-80,"connectable":true,
  "manufacturer_data":{"20051":"9206000000"},
  "service_uuids":["ffffd1fd-388d-938b-344a-939d1f6efee0"],
- "source":"00:01:95:CC:31:70"}
+ "source":"AA:BB:CC:00:FF:01"}
 ```
 
-- **Same MAC as the hub's Wi-Fi** (`64:DB:A0:0C:1E:58`), the BLE radio and the
+- **Same MAC as the hub's Wi-Fi** (`AA:BB:CC:00:12:34`), the BLE radio and the
   networked hub are one device.
 - **`connectable: true`**: GATT connections are possible (via the proxy).
 - **Manufacturer id `20051` = `0x4E53` = "SN"**, payload `92 06 00 00 00`. This
@@ -92,8 +92,8 @@ protocol, the same BAM command family the cloud `bamkey` endpoint and the on-hub
 
 Frame: `[0x16 0x16] + 10-byte header + payload + CRC16` (Fletcher-16 over
 header+payload). Header carries a command class (`0x02` pump / `0x42` foundation),
-the bed's MCR address (last two bytes of its MAC, e.g. `64:DB:A0:0C:1E:58` →
-`0x1E58`), a function code, and a side/length byte. The codec lives in
+the bed's MCR address (last two bytes of its MAC, e.g. `AA:BB:CC:00:12:34` →
+`0x1234`), a function code, and a side/length byte. The codec lives in
 [`mcr.py`](../custom_components/sleepnumber_pro/mcr.py) and is unit-tested against
 the documented init vector.
 

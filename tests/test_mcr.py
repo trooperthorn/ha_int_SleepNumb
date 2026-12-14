@@ -19,12 +19,12 @@ def test_build_init_matches_reference_hex():
 
 
 def test_bed_addr_from_mac():
-    assert mcr.bed_addr_from_mac("64:DB:A0:0C:1E:58") == 0x1E58
-    assert mcr.bed_addr_from_mac("64-db-a0-07-dd-02") == 0xDD02
+    assert mcr.bed_addr_from_mac("AA:BB:CC:00:12:34") == 0x1234
+    assert mcr.bed_addr_from_mac("aa-bb-cc-00-56-78") == 0x5678
 
 
 def test_frame_roundtrip():
-    frame = mcr.build_set_sleep_number(0x1E58, mcr.SIDE_RIGHT, 55)
+    frame = mcr.build_set_sleep_number(0x1234, mcr.SIDE_RIGHT, 55)
     parsed = mcr.parse_frame(frame)
     assert parsed is not None
     assert parsed.func == mcr.FUNC_SET
@@ -33,17 +33,17 @@ def test_frame_roundtrip():
 
 
 def test_sleep_number_clamped():
-    frame = mcr.build_set_sleep_number(0x1E58, mcr.SIDE_LEFT, 250)
+    frame = mcr.build_set_sleep_number(0x1234, mcr.SIDE_LEFT, 250)
     assert mcr.parse_frame(frame).payload[1] == 100
 
 
 def test_frame_structure():
-    frame = mcr.build_foundation_status(0x1E58)
+    frame = mcr.build_foundation_status(0x1234)
     assert frame[:2] == mcr.SYNC
     body = frame[2:-2]
     assert body[0] == mcr.CMD_FOUNDATION  # cmd
     assert body[5] == mcr.STATUS_FOUNDATION  # status
-    assert body[3] == 0x1E and body[4] == 0x58  # sub = bed addr
+    assert body[3] == 0x12 and body[4] == 0x34  # sub = bed addr
     assert body[8] == mcr.FUNC_READ
 
 
@@ -64,7 +64,7 @@ def test_parse_foundation_status():
 
 
 def test_preset_frame():
-    frame = mcr.build_preset(0x1E58, mcr.SIDE_LEFT, mcr.PRESETS["zero_g"])
+    frame = mcr.build_preset(0x1234, mcr.SIDE_LEFT, mcr.PRESETS["zero_g"])
     p = mcr.parse_frame(frame)
     assert p.func == mcr.FUNC_PRESET
     assert p.payload[0] == 5
